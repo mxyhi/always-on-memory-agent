@@ -2,6 +2,11 @@
   <img src="docs/gemini_flash_lite_agent_banner.jpeg" alt="Always-On Agent Memory Layer" width="100%">
 </p>
 
+中文说明请见：[README.zh-CN.md](README.zh-CN.md)
+
+Current repository: `https://github.com/mxyhi/always-on-memory-agent`
+Original upstream repository: `https://github.com/GoogleCloudPlatform/generative-ai`
+
 # Always On Memory Agent
 
 **An always-on AI memory agent built with [Google ADK](https://google.github.io/adk-docs/) + Gemini 3.1 Flash-Lite**
@@ -114,7 +119,7 @@ A: "Based on your memories, prioritize:
 ### 1. Install
 
 ```bash
-git clone https://github.com/Shubhamsaboo/always-on-memory-agent.git
+git clone https://github.com/mxyhi/always-on-memory-agent.git
 cd always-on-memory-agent
 pip install -r requirements.txt
 ```
