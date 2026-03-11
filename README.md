@@ -6,6 +6,7 @@
 
 Current repository: `https://github.com/mxyhi/always-on-memory-agent`
 Original upstream repository: `https://github.com/GoogleCloudPlatform/generative-ai`
+Original upstream directory: `https://github.com/GoogleCloudPlatform/generative-ai/tree/main/gemini/agents/always-on-memory-agent`
 
 # Always On Memory Agent
 

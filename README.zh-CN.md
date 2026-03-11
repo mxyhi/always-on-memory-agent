@@ -6,6 +6,7 @@ English version: [README.md](README.md)
 
 当前仓库地址：`https://github.com/mxyhi/always-on-memory-agent`
 原始仓库地址：`https://github.com/GoogleCloudPlatform/generative-ai`
+原始仓库对应目录：`https://github.com/GoogleCloudPlatform/generative-ai/tree/main/gemini/agents/always-on-memory-agent`
 
 # Always On Memory Agent
 
