@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+memory.db
+memory-agent.pid
+*.pid
+task_plan.md
+findings.md
+progress.md
