@@ -1,0 +1,96 @@
+import { render, screen } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+
+import App from './App'
+import { AppProviders } from './AppProviders'
+import { api } from './api'
+
+vi.mock('./api', async () => {
+  const actual = await vi.importActual<typeof import('./api')>('./api')
+
+  return {
+    ...actual,
+    api: {
+      getCurrentUser: vi.fn(),
+      register: vi.fn(),
+      login: vi.fn(),
+      logout: vi.fn(),
+      listApiKeys: vi.fn(),
+      createApiKey: vi.fn(),
+      deleteApiKey: vi.fn(),
+      getStats: vi.fn(),
+      listMemories: vi.fn(),
+      ingestText: vi.fn(),
+      ingestFile: vi.fn(),
+      query: vi.fn(),
+      consolidate: vi.fn(),
+      clearMemories: vi.fn(),
+    },
+  }
+})
+
+function renderApp() {
+  return render(
+    <AppProviders>
+      <App />
+    </AppProviders>,
+  )
+}
+
+test('renders compact login experience when no active session exists', async () => {
+  vi.mocked(api.getCurrentUser).mockRejectedValueOnce(new Error('authentication required'))
+
+  renderApp()
+
+  expect(await screen.findByRole('heading', { name: '登录到控制台' })).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: '登录' })).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: '注册' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument()
+})
+
+test('renders admin shell with sidebar navigation for authenticated users', async () => {
+  vi.mocked(api.getCurrentUser).mockResolvedValueOnce({
+    user: { id: 'user-1', email: 'operator@example.com' },
+  })
+  vi.mocked(api.getStats).mockResolvedValueOnce({
+    total_memories: 24,
+    unconsolidated: 3,
+    consolidations: 11,
+  })
+  vi.mocked(api.listMemories).mockResolvedValueOnce({
+    count: 1,
+    memories: [
+      {
+        id: 9,
+        summary: '需要优先整理上海客户的回访记录',
+        source: 'ops',
+        created_at: '2026-03-11T07:00:00Z',
+        entities: ['上海客户组'],
+        topics: ['回访', '排期'],
+        connections: [],
+        importance: 0.81,
+        consolidated: false,
+      },
+    ],
+  })
+  vi.mocked(api.listApiKeys).mockResolvedValueOnce({
+    api_keys: [
+      {
+        id: 7,
+        name: 'automation',
+        prefix: 'aoma_7b2',
+        created_at: '2026-03-10T04:00:00Z',
+        last_used_at: '2026-03-11T06:30:00Z',
+      },
+    ],
+  })
+
+  renderApp()
+
+  expect(await screen.findByRole('heading', { name: '记忆控制台' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /概览/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /记忆管理/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /系统操作/ })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '系统概览' })).toBeInTheDocument()
+  expect(await screen.findByText('总记忆数')).toBeInTheDocument()
+})
