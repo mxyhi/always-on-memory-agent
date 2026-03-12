@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { LocaleSwitcher } from '@/components/LocaleSwitcher'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,13 +12,20 @@ import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useI18n } from '@/i18n'
+import type { AppMessages } from '@/i18n/messages'
 
-const authSchema = z.object({
-  email: z.email('请输入有效邮箱'),
-  password: z.string().min(8, '密码至少 8 位'),
-})
+type AuthFormValues = {
+  email: string
+  password: string
+}
 
-type AuthFormValues = z.infer<typeof authSchema>
+function buildAuthSchema(messages: AppMessages) {
+  return z.object({
+    email: z.email(messages.auth.emailInvalid),
+    password: z.string().min(8, messages.auth.passwordTooShort),
+  })
+}
 
 function FieldMessage({ message }: { message?: string }) {
   if (!message) {
@@ -43,6 +51,7 @@ function PasswordField({
   register: ReturnType<typeof useForm<AuthFormValues>>['register']
 }) {
   const [visible, setVisible] = useState(false)
+  const { messages } = useI18n()
 
   return (
     <div className="space-y-2">
@@ -67,7 +76,9 @@ function PasswordField({
           }}
         >
           {visible ? <EyeOff /> : <Eye />}
-          <span className="sr-only">{visible ? '隐藏密码' : '显示密码'}</span>
+          <span className="sr-only">
+            {visible ? messages.auth.hidePassword : messages.auth.showPassword}
+          </span>
         </Button>
       </div>
       <FieldMessage message={error} />
@@ -88,8 +99,9 @@ function AuthForm({
   creatingSession: boolean
   onSubmit: (values: AuthFormValues) => Promise<void>
 }) {
+  const { locale, messages } = useI18n()
   const form = useForm<AuthFormValues>({
-    resolver: zodResolver(authSchema),
+    resolver: zodResolver(buildAuthSchema(messages)),
     defaultValues: {
       email: '',
       password: '',
@@ -101,18 +113,19 @@ function AuthForm({
 
   return (
     <form
+      key={`${idPrefix}-${locale}`}
       className="space-y-4"
       onSubmit={form.handleSubmit(async (values) => {
         await onSubmit(values)
       })}
     >
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-email`}>邮箱</Label>
+        <Label htmlFor={`${idPrefix}-email`}>{messages.auth.emailLabel}</Label>
         <Input
           id={`${idPrefix}-email`}
           aria-invalid={Boolean(emailError)}
           autoComplete="email"
-          placeholder="operator@example.com"
+          placeholder={messages.auth.emailPlaceholder}
           type="email"
           {...form.register('email')}
         />
@@ -121,8 +134,12 @@ function AuthForm({
 
       <PasswordField
         id={`${idPrefix}-password`}
-        label="密码"
-        placeholder={mode === 'login' ? '请输入密码' : '至少 8 位'}
+        label={messages.auth.passwordLabel}
+        placeholder={
+          mode === 'login'
+            ? messages.auth.loginPasswordPlaceholder
+            : messages.auth.registerPasswordPlaceholder
+        }
         autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
         error={passwordError}
         register={form.register}
@@ -147,22 +164,25 @@ export function AuthExperience({
   onLogin: (values: { email: string; password: string }) => Promise<void>
   onRegister: (values: { email: string; password: string }) => Promise<void>
 }) {
+  const { messages } = useI18n()
+
   return (
     <main className="flex min-h-dvh items-center justify-center bg-muted/30 px-4 py-10 sm:px-6">
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <Badge variant="secondary">
-              Always-On Memory
+              {messages.common.appName}
             </Badge>
-            <span className="text-xs font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-              Access
-            </span>
+            <LocaleSwitcher />
           </div>
 
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">登录到控制台</h1>
-            <CardDescription>使用邮箱和密码继续访问当前用户的记忆工作台。</CardDescription>
+            <div className="text-xs font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+              {messages.common.access}
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight">{messages.auth.title}</h1>
+            <CardDescription>{messages.auth.description}</CardDescription>
           </div>
         </CardHeader>
 
@@ -170,22 +190,22 @@ export function AuthExperience({
           {error ? (
             <Alert variant="destructive">
               <TriangleAlert className="size-4" />
-              <AlertTitle>认证失败</AlertTitle>
+              <AlertTitle>{messages.auth.failedTitle}</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}
 
           <Tabs className="gap-4" defaultValue="login">
             <TabsList className="grid h-10 w-full grid-cols-2">
-              <TabsTrigger value="login">登录</TabsTrigger>
-              <TabsTrigger value="register">注册</TabsTrigger>
+              <TabsTrigger value="login">{messages.auth.login}</TabsTrigger>
+              <TabsTrigger value="register">{messages.auth.register}</TabsTrigger>
             </TabsList>
 
             <TabsContent className="space-y-4" value="login">
               <AuthForm
                 idPrefix="login"
                 mode="login"
-                submitLabel="登录"
+                submitLabel={messages.auth.login}
                 creatingSession={creatingSession}
                 onSubmit={onLogin}
               />
@@ -195,7 +215,7 @@ export function AuthExperience({
               <AuthForm
                 idPrefix="register"
                 mode="register"
-                submitLabel="注册"
+                submitLabel={messages.auth.register}
                 creatingSession={creatingSession}
                 onSubmit={onRegister}
               />

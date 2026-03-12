@@ -4,14 +4,14 @@ import * as React from 'react'
 
 import type { AuthUser } from '@/api'
 import {
-  sidebarQuickLinks,
-  sidebarWorkspace,
+  buildSidebarCopy,
   type AppSidebarSection,
 } from '@/components/app-sidebar.data'
 import { getUserDisplayName } from '@/components/app-sidebar.utils'
 import { NavProjects } from '@/components/nav-projects'
 import { NavUser } from '@/components/nav-user'
 import { TeamSwitcher } from '@/components/team-switcher'
+import { useI18n } from '@/i18n'
 import {
   Sidebar,
   SidebarContent,
@@ -34,17 +34,20 @@ export function AppSidebar({
   onSectionChange: (section: AppSidebarSection) => void
   user: AuthUser
 }) {
+  const { messages } = useI18n()
+  const sidebarCopy = buildSidebarCopy(messages)
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher workspace={sidebarWorkspace} />
+        <TeamSwitcher workspace={sidebarCopy.workspace} />
       </SidebarHeader>
       <SidebarContent>
         <NavProjects
           activeSection={activeSection}
           onRefresh={onRefresh}
           onSectionChange={onSectionChange}
-          projects={sidebarQuickLinks}
+          projects={sidebarCopy.quickLinks}
         />
       </SidebarContent>
       <SidebarFooter>

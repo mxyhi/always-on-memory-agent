@@ -222,9 +222,13 @@ export const api = {
   },
 }
 
-export function formatDateTime(value: string | null | undefined) {
+export function formatDateTime(
+  value: string | null | undefined,
+  locale = 'zh-CN',
+  emptyLabel = 'Never',
+) {
   if (!value) {
-    return 'Never'
+    return emptyLabel
   }
 
   const date = new Date(value)
@@ -232,7 +236,7 @@ export function formatDateTime(value: string | null | undefined) {
     return value
   }
 
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: 'short',
     day: '2-digit',

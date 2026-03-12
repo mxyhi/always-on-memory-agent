@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useI18n } from '@/i18n'
 import {
   api,
   type ApiKeyRecord,
@@ -21,21 +22,23 @@ type SessionState =
   | { status: 'authenticated'; user: AuthUser }
 
 function LoadingExperience() {
+  const { messages } = useI18n()
+
   return (
     <main className="flex min-h-dvh items-center justify-center bg-muted/30 px-4 py-10 sm:px-6">
       <Card className="w-full max-w-4xl">
         <CardHeader className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <Badge variant="secondary">
-              Always-On Memory
+              {messages.common.appName}
             </Badge>
             <span className="text-xs text-muted-foreground">
-              Console
+              {messages.common.console}
             </span>
           </div>
           <div className="space-y-2">
-            <CardTitle className="text-2xl">正在加载控制台</CardTitle>
-            <p className="text-sm text-muted-foreground">正在恢复当前会话并同步记忆数据。</p>
+            <CardTitle className="text-2xl">{messages.common.loadingTitle}</CardTitle>
+            <p className="text-sm text-muted-foreground">{messages.common.loadingDescription}</p>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -52,6 +55,7 @@ function LoadingExperience() {
 }
 
 function App() {
+  const { localizeApiErrorMessage, messages } = useI18n()
   const [session, setSession] = useState<SessionState>({ status: 'loading' })
   const [stats, setStats] = useState<MemoryStats | null>(null)
   const [memories, setMemories] = useState<MemoryRecord[]>([])
@@ -70,6 +74,14 @@ function App() {
   const [dashboardError, setDashboardError] = useState<string | null>(null)
   const [queryError, setQueryError] = useState<string | null>(null)
 
+  function getErrorMessage(error: unknown) {
+    if (error instanceof Error) {
+      return localizeApiErrorMessage(error.message)
+    }
+
+    return messages.common.unknownError
+  }
+
   async function loadDashboardData() {
     setLoadingDashboard(true)
     setDashboardError(null)
@@ -87,9 +99,9 @@ function App() {
         setApiKeys(nextApiKeys.api_keys)
       })
     } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误'
+      const message = getErrorMessage(error)
       setDashboardError(message)
-      toast.error('加载失败', { description: message })
+      toast.error(messages.console.loadFailedTitle, { description: message })
     } finally {
       setLoadingDashboard(false)
     }
@@ -138,16 +150,16 @@ function App() {
 
     try {
       const result = await api.register(values.email, values.password)
-      toast.success('注册成功', {
-        description: `账号已创建并登录，欢迎 ${result.user.email}`,
+      toast.success(messages.auth.registerSuccessTitle, {
+        description: messages.auth.registerSuccessDescription(result.user.email),
       })
       startTransition(() => {
         setSession({ status: 'authenticated', user: result.user })
       })
     } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误'
+      const message = getErrorMessage(error)
       setAuthError(message)
-      toast.error('注册失败', { description: message })
+      toast.error(messages.auth.registerFailedTitle, { description: message })
     } finally {
       setCreatingSession(false)
     }
@@ -159,16 +171,16 @@ function App() {
 
     try {
       const result = await api.login(values.email, values.password)
-      toast.success('登录成功', {
-        description: `欢迎回来，${result.user.email}`,
+      toast.success(messages.auth.loginSuccessTitle, {
+        description: messages.auth.loginSuccessDescription(result.user.email),
       })
       startTransition(() => {
         setSession({ status: 'authenticated', user: result.user })
       })
     } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误'
+      const message = getErrorMessage(error)
       setAuthError(message)
-      toast.error('登录失败', { description: message })
+      toast.error(messages.auth.loginFailedTitle, { description: message })
     } finally {
       setCreatingSession(false)
     }
@@ -177,7 +189,7 @@ function App() {
   async function handleLogout() {
     try {
       await api.logout()
-      toast('已退出', { description: '当前会话已结束。' })
+      toast(messages.auth.logoutTitle, { description: messages.auth.logoutDescription })
       startTransition(() => {
         setSession({ status: 'anonymous' })
         setStats(null)
@@ -190,8 +202,8 @@ function App() {
         setQueryError(null)
       })
     } catch (error) {
-      toast.error('退出失败', {
-        description: error instanceof Error ? error.message : '未知错误',
+      toast.error(messages.auth.logoutFailedTitle, {
+        description: getErrorMessage(error),
       })
     }
   }
@@ -201,13 +213,13 @@ function App() {
 
     try {
       await api.ingestText(values.text, values.source)
-      toast.success('已写入记忆', {
-        description: '文本内容已经进入当前用户的记忆库。',
+      toast.success(messages.console.memories.ingestSuccessTitle, {
+        description: messages.console.memories.ingestSuccessDescription,
       })
       await loadDashboardData()
     } catch (error) {
-      toast.error('写入失败', {
-        description: error instanceof Error ? error.message : '未知错误',
+      toast.error(messages.console.memories.ingestFailedTitle, {
+        description: getErrorMessage(error),
       })
     } finally {
       setIngestingText(false)
@@ -222,13 +234,13 @@ function App() {
     setUploadingFile(true)
     try {
       const result = await api.ingestFile(file)
-      toast.success('文件已写入', {
-        description: `已处理 ${result.filename}`,
+      toast.success(messages.console.memories.uploadSuccessTitle, {
+        description: messages.console.memories.uploadSuccessDescription(result.filename),
       })
       await loadDashboardData()
     } catch (error) {
-      toast.error('上传失败', {
-        description: error instanceof Error ? error.message : '未知错误',
+      toast.error(messages.console.memories.uploadFailedTitle, {
+        description: getErrorMessage(error),
       })
     } finally {
       setUploadingFile(false)
@@ -245,9 +257,9 @@ function App() {
         setQueryResult(result)
       })
     } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误'
+      const message = getErrorMessage(error)
       setQueryError(message)
-      toast.error('查询失败', { description: message })
+      toast.error(messages.console.query.failedTitle, { description: message })
     } finally {
       setRunningQuery(false)
     }
@@ -259,13 +271,13 @@ function App() {
     try {
       const result = await api.createApiKey(values.name)
       setNewApiKeyValue(result.api_key.token)
-      toast.success('API key 已创建', {
-        description: '明文只会显示一次，请立即保存。',
+      toast.success(messages.console.apiKeys.createSuccessTitle, {
+        description: messages.console.apiKeys.createSuccessDescription,
       })
       await loadDashboardData()
     } catch (error) {
-      toast.error('创建失败', {
-        description: error instanceof Error ? error.message : '未知错误',
+      toast.error(messages.console.apiKeys.createFailedTitle, {
+        description: getErrorMessage(error),
       })
     } finally {
       setCreatingApiKey(false)
@@ -275,13 +287,13 @@ function App() {
   async function handleDeleteApiKey(id: number) {
     try {
       await api.deleteApiKey(id)
-      toast('API key 已撤销', {
-        description: '该 key 立即失效。',
+      toast(messages.console.apiKeys.revokeSuccessTitle, {
+        description: messages.console.apiKeys.revokeSuccessDescription,
       })
       await loadDashboardData()
     } catch (error) {
-      toast.error('撤销失败', {
-        description: error instanceof Error ? error.message : '未知错误',
+      toast.error(messages.console.apiKeys.revokeFailedTitle, {
+        description: getErrorMessage(error),
       })
     }
   }
@@ -291,13 +303,13 @@ function App() {
 
     try {
       await api.consolidate()
-      toast.success('Consolidation 已触发', {
-        description: '系统正在整理当前用户的记忆。',
+      toast.success(messages.console.system.consolidateSuccessTitle, {
+        description: messages.console.system.consolidateSuccessDescription,
       })
       await loadDashboardData()
     } catch (error) {
-      toast.error('触发失败', {
-        description: error instanceof Error ? error.message : '未知错误',
+      toast.error(messages.console.system.consolidateFailedTitle, {
+        description: getErrorMessage(error),
       })
     } finally {
       setConsolidating(false)
@@ -309,13 +321,13 @@ function App() {
 
     try {
       const result = await api.clearMemories()
-      toast.error('记忆已清空', {
-        description: `删除 ${result.memories_deleted} 条记忆。`,
+      toast(messages.console.system.clearSuccessTitle, {
+        description: messages.console.system.clearSuccessDescription(result.memories_deleted),
       })
       await loadDashboardData()
     } catch (error) {
-      toast.error('清空失败', {
-        description: error instanceof Error ? error.message : '未知错误',
+      toast.error(messages.console.system.clearFailedTitle, {
+        description: getErrorMessage(error),
       })
     } finally {
       setClearingMemories(false)

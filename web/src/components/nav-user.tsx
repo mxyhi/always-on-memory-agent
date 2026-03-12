@@ -18,6 +18,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { useSidebar } from '@/components/ui/sidebar-context'
+import { useI18n } from '@/i18n'
 import { ChevronsUpDownIcon, LogOutIcon, RefreshCwIcon } from 'lucide-react'
 
 export function NavUser({
@@ -34,6 +35,7 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
+  const { messages } = useI18n()
   const fallback = getUserDisplayName(user.email).slice(0, 2).toUpperCase()
 
   return (
@@ -81,7 +83,7 @@ export function NavUser({
               }}
             >
               <RefreshCwIcon />
-              刷新视图
+              {messages.console.system.refreshButton}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -90,7 +92,7 @@ export function NavUser({
               }}
             >
               <LogOutIcon />
-              退出登录
+              {messages.auth.logoutTitle}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -16,9 +16,10 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { LocaleSwitcher } from '@/components/LocaleSwitcher'
 import {
+  buildSidebarCopy,
   defaultSidebarSection,
-  sidebarSectionMeta,
   type AppSidebarSection,
 } from '@/components/app-sidebar.data'
 import {
@@ -46,6 +47,8 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { useI18n } from '@/i18n'
+import type { AppMessages } from '@/i18n/messages'
 
 import {
   type ApiKeyRecord,
@@ -58,22 +61,37 @@ import {
 
 type ConsoleSection = AppSidebarSection
 
-const ingestSchema = z.object({
-  source: z.string().trim().min(1, '请输入来源'),
-  text: z.string().trim().min(1, '请输入要写入记忆的内容'),
-})
+type IngestFormValues = {
+  source: string
+  text: string
+}
 
-const querySchema = z.object({
-  question: z.string().trim().min(1, '请输入问题'),
-})
+type QueryFormValues = {
+  question: string
+}
 
-const apiKeySchema = z.object({
-  name: z.string().trim().min(1, '请输入 API key 名称'),
-})
+type ApiKeyFormValues = {
+  name: string
+}
 
-type IngestFormValues = z.infer<typeof ingestSchema>
-type QueryFormValues = z.infer<typeof querySchema>
-type ApiKeyFormValues = z.infer<typeof apiKeySchema>
+function buildIngestSchema(messages: AppMessages) {
+  return z.object({
+    source: z.string().trim().min(1, messages.console.memories.sourceRequired),
+    text: z.string().trim().min(1, messages.console.memories.textRequired),
+  })
+}
+
+function buildQuerySchema(messages: AppMessages) {
+  return z.object({
+    question: z.string().trim().min(1, messages.console.query.questionRequired),
+  })
+}
+
+function buildApiKeySchema(messages: AppMessages) {
+  return z.object({
+    name: z.string().trim().min(1, messages.console.apiKeys.nameRequired),
+  })
+}
 
 async function copyTextToClipboard(value: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
@@ -183,11 +201,13 @@ function OverviewSection({
   stats: MemoryStats | null
   user: AuthUser
 }) {
+  const { messages } = useI18n()
+
   return (
     <section className="space-y-6">
       <SectionHeader
-        title="系统概览"
-        description="确认当前账户、记忆规模和 API 访问状态。"
+        title={messages.sidebar.overview}
+        description={messages.sidebar.overviewDescription}
       />
 
       {loading && stats === null ? (
@@ -199,23 +219,23 @@ function OverviewSection({
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <SummaryCard
-            description="当前用户记忆条目总量"
-            label="总记忆数"
+            description={messages.console.overview.totalMemoriesDescription}
+            label={messages.console.overview.totalMemoriesLabel}
             value={String(stats?.total_memories ?? 0)}
           />
           <SummaryCard
-            description="等待 consolidation 的条目"
-            label="待整理"
+            description={messages.console.overview.unconsolidatedDescription}
+            label={messages.console.overview.unconsolidatedLabel}
             value={String(stats?.unconsolidated ?? 0)}
           />
           <SummaryCard
-            description="累计整理批次"
-            label="Consolidation"
+            description={messages.console.overview.consolidationsDescription}
+            label={messages.console.overview.consolidationsLabel}
             value={String(stats?.consolidations ?? 0)}
           />
           <SummaryCard
-            description="程序化访问凭证数量"
-            label="API Keys"
+            description={messages.console.overview.apiKeysDescription}
+            label={messages.console.overview.apiKeysLabel}
             value={String(apiKeyCount)}
           />
         </div>
@@ -224,8 +244,8 @@ function OverviewSection({
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>当前账户</CardTitle>
-            <CardDescription>浏览器端通过 Bearer JWT 保持会话。</CardDescription>
+            <CardTitle>{messages.console.overview.currentAccountTitle}</CardTitle>
+            <CardDescription>{messages.console.overview.currentAccountDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="font-medium">{user.email}</p>
@@ -234,10 +254,8 @@ function OverviewSection({
 
         <Card>
           <CardHeader>
-            <CardTitle>访问方式</CardTitle>
-            <CardDescription>
-              CLI、定时任务和外部系统继续使用 API key，不与浏览器会话混用。
-            </CardDescription>
+            <CardTitle>{messages.console.overview.accessModeTitle}</CardTitle>
+            <CardDescription>{messages.console.overview.accessModeDescription}</CardDescription>
           </CardHeader>
         </Card>
       </div>
@@ -264,8 +282,9 @@ function MemoryManagementSection({
   onTextIngest: (values: { source: string; text: string }) => Promise<void>
   uploadingFile: boolean
 }) {
+  const { locale, messages } = useI18n()
   const ingestForm = useForm<IngestFormValues>({
-    resolver: zodResolver(ingestSchema),
+    resolver: zodResolver(buildIngestSchema(messages)),
     defaultValues: {
       source: 'web',
       text: '',
@@ -278,8 +297,8 @@ function MemoryManagementSection({
   return (
     <section className="space-y-6">
       <SectionHeader
-        title="记忆管理"
-        description="在一个工作面里完成写入、上传和回看。"
+        title={messages.sidebar.memories}
+        description={messages.sidebar.memoriesDescription}
         action={
           <div className="relative w-full lg:w-72">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -288,7 +307,7 @@ function MemoryManagementSection({
               onChange={(event) => {
                 onMemorySearchChange(event.currentTarget.value)
               }}
-              placeholder="搜索 summary / source / tags"
+              placeholder={messages.console.memories.searchPlaceholder}
               value={memorySearch}
             />
           </div>
@@ -298,11 +317,12 @@ function MemoryManagementSection({
       <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>写入新内容</CardTitle>
-            <CardDescription>保持官方骨架，只在工作流上做组合。</CardDescription>
+            <CardTitle>{messages.console.memories.createTitle}</CardTitle>
+            <CardDescription>{messages.console.memories.createDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <form
+              key={`memory-ingest-${locale}`}
               className="space-y-4"
               onSubmit={ingestForm.handleSubmit(async (values) => {
                 await onTextIngest(values)
@@ -313,23 +333,23 @@ function MemoryManagementSection({
               })}
             >
               <div className="space-y-2">
-                <Label htmlFor="memory-source">来源</Label>
+                <Label htmlFor="memory-source">{messages.console.memories.sourceLabel}</Label>
                 <Input
                   id="memory-source"
                   aria-invalid={Boolean(sourceError)}
-                  placeholder="web / cli / import"
+                  placeholder={messages.console.memories.sourcePlaceholder}
                   {...ingestForm.register('source')}
                 />
                 <FieldMessage message={sourceError} />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="memory-text">内容</Label>
+                <Label htmlFor="memory-text">{messages.console.memories.textLabel}</Label>
                 <Textarea
                   id="memory-text"
                   aria-invalid={Boolean(textError)}
                   className="min-h-36"
-                  placeholder="输入要进入记忆库的文本"
+                  placeholder={messages.console.memories.textPlaceholder}
                   {...ingestForm.register('text')}
                 />
                 <FieldMessage message={textError} />
@@ -337,14 +357,14 @@ function MemoryManagementSection({
 
               <Button className="w-full" disabled={ingestingText} type="submit">
                 {ingestingText ? <LoaderCircle className="animate-spin" /> : <Braces />}
-                写入文本
+                {messages.console.memories.submit}
               </Button>
             </form>
 
             <Separator />
 
             <div className="space-y-2">
-              <Label htmlFor="memory-file">上传文件</Label>
+              <Label htmlFor="memory-file">{messages.console.memories.fileLabel}</Label>
               <Input
                 id="memory-file"
                 disabled={uploadingFile}
@@ -355,7 +375,7 @@ function MemoryManagementSection({
                 }}
                 type="file"
               />
-              <p className="text-sm text-muted-foreground">选择文件后立即上传。</p>
+              <p className="text-sm text-muted-foreground">{messages.console.memories.fileHint}</p>
             </div>
           </CardContent>
         </Card>
@@ -365,8 +385,8 @@ function MemoryManagementSection({
             [0, 1, 2].map((index) => <Skeleton key={index} className="h-32 rounded-lg" />)
           ) : memories.length === 0 ? (
             <EmptyState
-              description="先写入文本或上传文件，列表会显示在这里。"
-              title="还没有匹配的记忆"
+              description={messages.console.memories.emptyDescription}
+              title={messages.console.memories.emptyTitle}
             />
           ) : (
             memories.map((memory) => (
@@ -376,15 +396,17 @@ function MemoryManagementSection({
                     <div className="space-y-3">
                       <div className="flex flex-wrap gap-2">
                         <Badge variant="outline">#{memory.id}</Badge>
-                        <Badge variant="secondary">{memory.source || 'unknown'}</Badge>
+                        <Badge variant="secondary">
+                          {memory.source || messages.console.memories.sourceFallback}
+                        </Badge>
                         <Badge variant="outline">
-                          importance {Math.round(memory.importance * 100)}%
+                          {messages.console.memories.importanceBadge(Math.round(memory.importance * 100))}
                         </Badge>
                       </div>
                       <CardTitle className="text-lg">{memory.summary}</CardTitle>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      {formatDateTime(memory.created_at)}
+                      {formatDateTime(memory.created_at, locale, messages.common.never)}
                     </p>
                   </div>
                 </CardHeader>
@@ -425,8 +447,9 @@ function QuerySection({
   queryResult: QueryResult | null
   runningQuery: boolean
 }) {
+  const { locale, messages } = useI18n()
   const queryForm = useForm<QueryFormValues>({
-    resolver: zodResolver(querySchema),
+    resolver: zodResolver(buildQuerySchema(messages)),
     defaultValues: {
       question: '',
     },
@@ -437,25 +460,26 @@ function QuerySection({
   return (
     <section className="space-y-6">
       <SectionHeader
-        title="查询测试"
-        description="直接向当前用户的 memory query 接口提问。"
+        title={messages.sidebar.query}
+        description={messages.sidebar.queryDescription}
       />
 
       <Card>
         <CardContent className="pt-6">
           <form
+            key={`query-${locale}`}
             className="space-y-4"
             onSubmit={queryForm.handleSubmit(async (values) => {
               await onQuery(values)
             })}
           >
             <div className="space-y-2">
-              <Label htmlFor="query-question">问题</Label>
+              <Label htmlFor="query-question">{messages.console.query.questionLabel}</Label>
               <Textarea
                 id="query-question"
                 aria-invalid={Boolean(questionError)}
                 className="min-h-32"
-                placeholder="接下来应该优先整理哪一组记忆？"
+                placeholder={messages.console.query.questionPlaceholder}
                 {...queryForm.register('question')}
               />
               <FieldMessage message={questionError} />
@@ -463,13 +487,13 @@ function QuerySection({
 
             <Button disabled={runningQuery} type="submit">
               {runningQuery ? <LoaderCircle className="animate-spin" /> : <Search />}
-              运行查询
+              {messages.console.query.submit}
             </Button>
           </form>
         </CardContent>
       </Card>
 
-      {queryError ? <ErrorNotice description={queryError} title="查询失败" /> : null}
+      {queryError ? <ErrorNotice description={queryError} title={messages.console.query.failedTitle} /> : null}
 
       {queryResult ? (
         <Card>
@@ -483,7 +507,10 @@ function QuerySection({
           </CardContent>
         </Card>
       ) : (
-        <EmptyState description="提交查询后，答案会显示在这里。" title="等待一个问题" />
+        <EmptyState
+          description={messages.console.query.emptyDescription}
+          title={messages.console.query.emptyTitle}
+        />
       )}
     </section>
   )
@@ -502,8 +529,9 @@ function ApiKeysSection({
   onCreateApiKey: (values: { name: string }) => Promise<void>
   onDeleteApiKey: (id: number) => Promise<void>
 }) {
+  const { locale, messages } = useI18n()
   const apiKeyForm = useForm<ApiKeyFormValues>({
-    resolver: zodResolver(apiKeySchema),
+    resolver: zodResolver(buildApiKeySchema(messages)),
     defaultValues: {
       name: '',
     },
@@ -521,12 +549,12 @@ function ApiKeysSection({
     try {
       await copyTextToClipboard(newApiKeyValue)
       setCopiedApiKeyValue(newApiKeyValue)
-      toast.success('已复制 API key', {
-        description: '明文 token 已写入剪贴板。',
+      toast.success(messages.console.apiKeys.copySuccessTitle, {
+        description: messages.console.apiKeys.copySuccessDescription,
       })
     } catch {
-      toast.error('复制失败', {
-        description: '当前环境无法访问剪贴板，请手动复制。',
+      toast.error(messages.console.apiKeys.copyFailedTitle, {
+        description: messages.console.apiKeys.copyFailedDescription,
       })
     }
   }
@@ -534,14 +562,15 @@ function ApiKeysSection({
   return (
     <section className="space-y-6">
       <SectionHeader
-        title="API Keys"
-        description="为 CLI、自动化任务和外部系统管理访问凭证。"
-        action={<Badge variant="secondary">{apiKeys.length} active</Badge>}
+        title={messages.sidebar.keys}
+        description={messages.sidebar.keysDescription}
+        action={<Badge variant="secondary">{messages.console.apiKeys.activeBadge(apiKeys.length)}</Badge>}
       />
 
       <Card>
         <CardContent className="pt-6">
           <form
+            key={`api-key-${locale}`}
             className="space-y-4"
             onSubmit={apiKeyForm.handleSubmit(async (values) => {
               await onCreateApiKey(values)
@@ -549,11 +578,11 @@ function ApiKeysSection({
             })}
           >
             <div className="space-y-2">
-              <Label htmlFor="api-key-name">名称</Label>
+              <Label htmlFor="api-key-name">{messages.console.apiKeys.nameLabel}</Label>
               <Input
                 id="api-key-name"
                 aria-invalid={Boolean(nameError)}
-                placeholder="cli / automation / production"
+                placeholder={messages.console.apiKeys.namePlaceholder}
                 {...apiKeyForm.register('name')}
               />
               <FieldMessage message={nameError} />
@@ -561,7 +590,7 @@ function ApiKeysSection({
 
             <Button disabled={creatingApiKey} type="submit">
               {creatingApiKey ? <LoaderCircle className="animate-spin" /> : <KeyRound />}
-              创建 API key
+              {messages.console.apiKeys.create}
             </Button>
           </form>
         </CardContent>
@@ -570,12 +599,12 @@ function ApiKeysSection({
       {newApiKeyValue ? (
         <Alert>
           <Sparkles className="size-4" />
-          <AlertTitle>只显示一次</AlertTitle>
+          <AlertTitle>{messages.console.apiKeys.revealTitle}</AlertTitle>
           <AlertDescription className="space-y-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p>明文 token 只在这里展示一次。</p>
+              <p>{messages.console.apiKeys.revealDescription}</p>
               <Button
-                aria-label="copy api key"
+                aria-label={messages.console.apiKeys.copyAriaLabel}
                 onClick={() => {
                   void handleCopyApiKey()
                 }}
@@ -584,7 +613,7 @@ function ApiKeysSection({
                 variant="outline"
               >
                 {copiedApiKey ? <Check /> : <Copy />}
-                {copiedApiKey ? '已复制' : '复制 token'}
+                {copiedApiKey ? messages.console.apiKeys.copiedToken : messages.console.apiKeys.copyToken}
               </Button>
             </div>
             <pre className="overflow-x-auto rounded-md border bg-muted p-4 text-sm">
@@ -597,8 +626,8 @@ function ApiKeysSection({
       <div className="space-y-4">
         {apiKeys.length === 0 ? (
           <EmptyState
-            description="创建后可以提供给 CLI 或外部系统调用 memory API。"
-            title="还没有可用的 API key"
+            description={messages.console.apiKeys.emptyDescription}
+            title={messages.console.apiKeys.emptyTitle}
           />
         ) : (
           apiKeys.map((apiKey) => (
@@ -606,17 +635,21 @@ function ApiKeysSection({
               <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="space-y-1.5">
                   <p className="font-medium">{apiKey.name}</p>
-                  <p className="font-mono text-sm text-muted-foreground">Prefix: {apiKey.prefix}</p>
-                  <p className="text-sm text-muted-foreground">
-                    Created: {formatDateTime(apiKey.created_at)}
+                  <p className="font-mono text-sm text-muted-foreground">
+                    {messages.console.apiKeys.prefixLabel}: {apiKey.prefix}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Last used: {formatDateTime(apiKey.last_used_at)}
+                    {messages.console.apiKeys.createdLabel}:{' '}
+                    {formatDateTime(apiKey.created_at, locale, messages.common.never)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {messages.console.apiKeys.lastUsedLabel}:{' '}
+                    {formatDateTime(apiKey.last_used_at, locale, messages.common.never)}
                   </p>
                 </div>
 
                 <Button
-                  aria-label={`delete api key ${apiKey.name}`}
+                  aria-label={messages.console.apiKeys.deleteAriaLabel(apiKey.name)}
                   onClick={() => {
                     void onDeleteApiKey(apiKey.id)
                   }}
@@ -650,11 +683,13 @@ function SystemSection({
   onConsolidate: () => Promise<void>
   onRefresh: () => Promise<void>
 }) {
+  const { messages } = useI18n()
+
   return (
     <section className="space-y-6">
       <SectionHeader
-        title="系统操作"
-        description="后台维护动作单独收在一个区域内。"
+        title={messages.sidebar.system}
+        description={messages.sidebar.systemDescription}
       />
 
       <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -669,7 +704,7 @@ function SystemSection({
               variant="outline"
             >
               {loadingDashboard ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-              刷新视图
+              {messages.console.system.refreshButton}
             </Button>
             <Button
               className="w-full justify-start"
@@ -679,7 +714,7 @@ function SystemSection({
               type="button"
             >
               {consolidating ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
-              触发 Consolidation
+              {messages.console.system.consolidateButton}
             </Button>
             <Button
               className="w-full justify-start"
@@ -690,17 +725,15 @@ function SystemSection({
               variant="destructive"
             >
               {clearingMemories ? <LoaderCircle className="animate-spin" /> : <Trash2 />}
-              清空当前用户记忆
+              {messages.console.system.clearButton}
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>说明</CardTitle>
-            <CardDescription>
-              刷新只重新拉取前端数据；Consolidation 会触发后台整理；清空会删除当前用户的记忆和关联文件。
-            </CardDescription>
+            <CardTitle>{messages.console.system.noteTitle}</CardTitle>
+            <CardDescription>{messages.console.system.noteDescription}</CardDescription>
           </CardHeader>
         </Card>
       </div>
@@ -759,9 +792,11 @@ export function ConsoleExperience({
   onConsolidate: () => Promise<void>
   onClearMemories: () => Promise<void>
 }) {
+  const { messages } = useI18n()
   const [activeSection, setActiveSection] = useState<ConsoleSection>(defaultSidebarSection)
   const [memorySearch, setMemorySearch] = useState('')
   const deferredMemorySearch = useDeferredValue(memorySearch)
+  const sidebarCopy = buildSidebarCopy(messages)
 
   const visibleMemories = memories.filter((memory) => {
     const keyword = deferredMemorySearch.trim().toLowerCase()
@@ -781,7 +816,7 @@ export function ConsoleExperience({
     })
   }
 
-  const activeSectionMeta = sidebarSectionMeta[activeSection]
+  const activeSectionMeta = sidebarCopy.sectionMeta[activeSection]
 
   return (
     <SidebarProvider>
@@ -805,17 +840,18 @@ export function ConsoleExperience({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
+          <LocaleSwitcher className="ml-auto" />
         </header>
 
         <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">记忆控制台</h1>
-            <p className="text-sm text-muted-foreground">
-              基于 shadcn `sidebar-07` block 接入当前记忆管理工作台。
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{messages.console.title}</h1>
+            <p className="text-sm text-muted-foreground">{messages.console.description}</p>
           </div>
 
-          {dashboardError ? <ErrorNotice description={dashboardError} title="加载失败" /> : null}
+          {dashboardError ? (
+            <ErrorNotice description={dashboardError} title={messages.console.loadFailedTitle} />
+          ) : null}
 
           {activeSection === 'overview' ? (
             <OverviewSection

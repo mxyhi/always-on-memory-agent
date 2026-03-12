@@ -8,6 +8,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import type { AppMessages } from '@/i18n/messages'
+
 export type AppSidebarSection = 'overview' | 'memories' | 'query' | 'keys' | 'system'
 
 type SidebarSectionMeta = {
@@ -27,61 +29,69 @@ export type SidebarQuickLink = {
   name: string
 }
 
+export type SidebarCopy = {
+  sectionMeta: Record<AppSidebarSection, SidebarSectionMeta>
+  workspace: SidebarWorkspace
+  quickLinks: SidebarQuickLink[]
+}
+
 export const defaultSidebarSection: AppSidebarSection = 'overview'
 
-export const sidebarSectionMeta: Record<AppSidebarSection, SidebarSectionMeta> = {
-  overview: {
-    label: '系统概览',
-    description: '确认当前账户、记忆规模和 API 访问状态。',
-  },
-  memories: {
-    label: '记忆管理',
-    description: '在一个工作面里完成写入、上传和回看。',
-  },
-  query: {
-    label: '查询测试',
-    description: '直接向当前用户的 memory query 接口提问。',
-  },
-  keys: {
-    label: 'API Keys',
-    description: '为 CLI、自动化任务和外部系统管理访问凭证。',
-  },
-  system: {
-    label: '系统操作',
-    description: '后台维护动作单独收在一个区域内。',
-  },
+export function buildSidebarCopy(messages: AppMessages): SidebarCopy {
+  return {
+    sectionMeta: {
+      overview: {
+        label: messages.sidebar.overview,
+        description: messages.sidebar.overviewDescription,
+      },
+      memories: {
+        label: messages.sidebar.memories,
+        description: messages.sidebar.memoriesDescription,
+      },
+      query: {
+        label: messages.sidebar.query,
+        description: messages.sidebar.queryDescription,
+      },
+      keys: {
+        label: messages.sidebar.keys,
+        description: messages.sidebar.keysDescription,
+      },
+      system: {
+        label: messages.sidebar.system,
+        description: messages.sidebar.systemDescription,
+      },
+    },
+    workspace: {
+      name: messages.common.appName,
+      logo: SparklesIcon,
+      plan: messages.sidebar.workspacePlan,
+    },
+    quickLinks: [
+      {
+        name: messages.sidebar.overview,
+        key: 'overview',
+        icon: LayoutDashboardIcon,
+      },
+      {
+        name: messages.sidebar.memories,
+        key: 'memories',
+        icon: DatabaseIcon,
+      },
+      {
+        name: messages.sidebar.query,
+        key: 'query',
+        icon: SearchIcon,
+      },
+      {
+        name: messages.sidebar.keys,
+        key: 'keys',
+        icon: KeyRoundIcon,
+      },
+      {
+        name: messages.sidebar.system,
+        key: 'system',
+        icon: WrenchIcon,
+      },
+    ],
+  }
 }
-
-export const sidebarWorkspace: SidebarWorkspace = {
-  name: 'Always-On Memory',
-  logo: SparklesIcon,
-  plan: 'Web Console',
-}
-
-export const sidebarQuickLinks: SidebarQuickLink[] = [
-  {
-    name: '概览',
-    key: 'overview',
-    icon: LayoutDashboardIcon,
-  },
-  {
-    name: '记忆管理',
-    key: 'memories',
-    icon: DatabaseIcon,
-  },
-  {
-    name: '查询测试',
-    key: 'query',
-    icon: SearchIcon,
-  },
-  {
-    name: 'API Keys',
-    key: 'keys',
-    icon: KeyRoundIcon,
-  },
-  {
-    name: '系统操作',
-    key: 'system',
-    icon: WrenchIcon,
-  },
-]

@@ -16,6 +16,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { useSidebar } from '@/components/ui/sidebar-context'
+import { useI18n } from '@/i18n'
 import { ArrowRightIcon, MoreHorizontalIcon, RefreshCwIcon } from 'lucide-react'
 
 export function NavProjects({
@@ -30,6 +31,7 @@ export function NavProjects({
   projects: SidebarQuickLink[]
 }) {
   const { isMobile } = useSidebar()
+  const { messages } = useI18n()
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
@@ -50,7 +52,7 @@ export function NavProjects({
               <DropdownMenuTrigger asChild>
                 <SidebarMenuAction showOnHover className="aria-expanded:bg-muted">
                   <MoreHorizontalIcon />
-                  <span className="sr-only">More</span>
+                  <span className="sr-only">{messages.common.more}</span>
                 </SidebarMenuAction>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -64,7 +66,7 @@ export function NavProjects({
                   }}
                 >
                   <ArrowRightIcon className="text-muted-foreground" />
-                  <span>打开区域</span>
+                  <span>{messages.common.openSection}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -73,7 +75,7 @@ export function NavProjects({
                   }}
                 >
                   <RefreshCwIcon className="text-muted-foreground" />
-                  <span>刷新数据</span>
+                  <span>{messages.common.refreshData}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
