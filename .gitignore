@@ -5,9 +5,16 @@
 __pycache__/
 *.py[cod]
 *.log
+data/
 memory.db
 memory-agent.pid
 *.pid
+.pnpm-store/
+web/node_modules/
+web/node_modules.codex-bak/
+web/dist/
 task_plan.md
 findings.md
 progress.md
+
+.superpowers
