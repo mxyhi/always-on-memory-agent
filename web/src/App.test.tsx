@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
 import App from './App'
 import { AppProviders } from './AppProviders'
 import { api } from './api'
+import { ConsoleExperience } from './components/ConsoleExperience'
 
 vi.mock('./api', async () => {
   const actual = await vi.importActual<typeof import('./api')>('./api')
@@ -33,6 +34,51 @@ function renderApp() {
   return render(
     <AppProviders>
       <App />
+    </AppProviders>,
+  )
+}
+
+function renderConsoleExperience() {
+  return render(
+    <AppProviders>
+      <ConsoleExperience
+        apiKeys={[
+          {
+            id: 7,
+            name: 'automation',
+            prefix: 'aoma_7b2',
+            created_at: '2026-03-10T04:00:00Z',
+            last_used_at: '2026-03-11T06:30:00Z',
+          },
+        ]}
+        clearingMemories={false}
+        consolidating={false}
+        creatingApiKey={false}
+        dashboardError={null}
+        ingestingText={false}
+        loadingDashboard={false}
+        memories={[]}
+        newApiKeyValue="aoma_live_secret_value"
+        onClearMemories={vi.fn(async () => undefined)}
+        onConsolidate={vi.fn(async () => undefined)}
+        onCreateApiKey={vi.fn(async () => undefined)}
+        onDeleteApiKey={vi.fn(async () => undefined)}
+        onFileIngest={vi.fn(async () => undefined)}
+        onLogout={vi.fn(async () => undefined)}
+        onQuery={vi.fn(async () => undefined)}
+        onRefresh={vi.fn(async () => undefined)}
+        onTextIngest={vi.fn(async () => undefined)}
+        queryError={null}
+        queryResult={null}
+        runningQuery={false}
+        stats={{
+          total_memories: 24,
+          unconsolidated: 3,
+          consolidations: 11,
+        }}
+        uploadingFile={false}
+        user={{ id: 'user-1', email: 'operator@example.com' }}
+      />
     </AppProviders>,
   )
 }
@@ -93,4 +139,13 @@ test('renders admin shell with sidebar navigation for authenticated users', asyn
   expect(screen.getByRole('button', { name: /系统操作/ })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '系统概览' })).toBeInTheDocument()
   expect(await screen.findByText('总记忆数')).toBeInTheDocument()
+})
+
+test('shows copy action for newly created api key', () => {
+  renderConsoleExperience()
+
+  fireEvent.click(screen.getByRole('button', { name: 'API Keys' }))
+
+  expect(screen.getByRole('button', { name: 'copy api key' })).toBeInTheDocument()
+  expect(screen.getByText('aoma_live_secret_value')).toBeInTheDocument()
 })

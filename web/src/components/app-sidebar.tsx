@@ -4,13 +4,11 @@ import * as React from 'react'
 
 import type { AuthUser } from '@/api'
 import {
-  sidebarNavMainItems,
   sidebarQuickLinks,
-  sidebarWorkspaces,
+  sidebarWorkspace,
   type AppSidebarSection,
 } from '@/components/app-sidebar.data'
 import { getUserDisplayName } from '@/components/app-sidebar.utils'
-import { NavMain } from '@/components/nav-main'
 import { NavProjects } from '@/components/nav-projects'
 import { NavUser } from '@/components/nav-user'
 import { TeamSwitcher } from '@/components/team-switcher'
@@ -37,16 +35,11 @@ export function AppSidebar({
   user: AuthUser
 }) {
   return (
-    <Sidebar collapsible="icon" variant="inset" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher teams={sidebarWorkspaces} />
+        <TeamSwitcher workspace={sidebarWorkspace} />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain
-          activeSection={activeSection}
-          items={sidebarNavMainItems}
-          onSectionChange={onSectionChange}
-        />
         <NavProjects
           activeSection={activeSection}
           onRefresh={onRefresh}

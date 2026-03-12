@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Braces,
+  Check,
+  Copy,
   KeyRound,
   LoaderCircle,
   RefreshCw,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react'
 import { startTransition, useDeferredValue, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
 import {
@@ -71,6 +74,28 @@ const apiKeySchema = z.object({
 type IngestFormValues = z.infer<typeof ingestSchema>
 type QueryFormValues = z.infer<typeof querySchema>
 type ApiKeyFormValues = z.infer<typeof apiKeySchema>
+
+async function copyTextToClipboard(value: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value)
+    return
+  }
+
+  const textarea = document.createElement('textarea')
+  textarea.value = value
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'absolute'
+  textarea.style.left = '-9999px'
+  document.body.append(textarea)
+  textarea.select()
+
+  const copied = document.execCommand('copy')
+  textarea.remove()
+
+  if (!copied) {
+    throw new Error('clipboard unavailable')
+  }
+}
 
 function FieldMessage({ message }: { message?: string }) {
   if (!message) {
@@ -485,6 +510,26 @@ function ApiKeysSection({
   })
 
   const nameError = apiKeyForm.formState.errors.name?.message
+  const [copiedApiKeyValue, setCopiedApiKeyValue] = useState<string | null>(null)
+  const copiedApiKey = newApiKeyValue !== null && copiedApiKeyValue === newApiKeyValue
+
+  async function handleCopyApiKey(): Promise<void> {
+    if (!newApiKeyValue) {
+      return
+    }
+
+    try {
+      await copyTextToClipboard(newApiKeyValue)
+      setCopiedApiKeyValue(newApiKeyValue)
+      toast.success('已复制 API key', {
+        description: '明文 token 已写入剪贴板。',
+      })
+    } catch {
+      toast.error('复制失败', {
+        description: '当前环境无法访问剪贴板，请手动复制。',
+      })
+    }
+  }
 
   return (
     <section className="space-y-6">
@@ -527,7 +572,21 @@ function ApiKeysSection({
           <Sparkles className="size-4" />
           <AlertTitle>只显示一次</AlertTitle>
           <AlertDescription className="space-y-3">
-            <p>明文 token 只在这里展示一次。</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p>明文 token 只在这里展示一次。</p>
+              <Button
+                aria-label="copy api key"
+                onClick={() => {
+                  void handleCopyApiKey()
+                }}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                {copiedApiKey ? <Check /> : <Copy />}
+                {copiedApiKey ? '已复制' : '复制 token'}
+              </Button>
+            </div>
             <pre className="overflow-x-auto rounded-md border bg-muted p-4 text-sm">
               <code>{newApiKeyValue}</code>
             </pre>

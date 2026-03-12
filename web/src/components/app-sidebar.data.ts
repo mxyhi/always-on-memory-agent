@@ -1,10 +1,8 @@
 import {
-  BookOpenIcon,
   DatabaseIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   SearchIcon,
-  ShieldCheckIcon,
   SparklesIcon,
   WrenchIcon,
   type LucideIcon,
@@ -21,15 +19,6 @@ export type SidebarWorkspace = {
   name: string
   logo: LucideIcon
   plan: string
-}
-
-export type SidebarNavItem = {
-  icon: LucideIcon
-  items: Array<{
-    key: AppSidebarSection
-    title: string
-  }>
-  title: string
 }
 
 export type SidebarQuickLink = {
@@ -63,77 +52,35 @@ export const sidebarSectionMeta: Record<AppSidebarSection, SidebarSectionMeta> =
   },
 }
 
-export const sidebarWorkspaces: SidebarWorkspace[] = [
-  {
-    name: 'Always-On Memory',
-    logo: SparklesIcon,
-    plan: 'Web Console',
-  },
-  {
-    name: 'Memory Ingest',
-    logo: DatabaseIcon,
-    plan: 'Text and Files',
-  },
-  {
-    name: 'Access Control',
-    logo: ShieldCheckIcon,
-    plan: 'Keys and System',
-  },
-]
-
-export const sidebarNavMainItems: SidebarNavItem[] = [
-  {
-    title: 'Workspace',
-    icon: LayoutDashboardIcon,
-    items: [
-      {
-        title: sidebarSectionMeta.overview.label,
-        key: 'overview',
-      },
-      {
-        title: sidebarSectionMeta.memories.label,
-        key: 'memories',
-      },
-      {
-        title: sidebarSectionMeta.query.label,
-        key: 'query',
-      },
-    ],
-  },
-  {
-    title: 'Administration',
-    icon: BookOpenIcon,
-    items: [
-      {
-        title: sidebarSectionMeta.keys.label,
-        key: 'keys',
-      },
-      {
-        title: sidebarSectionMeta.system.label,
-        key: 'system',
-      },
-    ],
-  },
-]
+export const sidebarWorkspace: SidebarWorkspace = {
+  name: 'Always-On Memory',
+  logo: SparklesIcon,
+  plan: 'Web Console',
+}
 
 export const sidebarQuickLinks: SidebarQuickLink[] = [
   {
-    name: '最近记忆',
+    name: '概览',
+    key: 'overview',
+    icon: LayoutDashboardIcon,
+  },
+  {
+    name: '记忆管理',
     key: 'memories',
     icon: DatabaseIcon,
   },
   {
-    name: '即时查询',
+    name: '查询测试',
     key: 'query',
     icon: SearchIcon,
   },
   {
-    name: '访问令牌',
+    name: 'API Keys',
     key: 'keys',
     icon: KeyRoundIcon,
   },
   {
-    name: '维护动作',
+    name: '系统操作',
     key: 'system',
     icon: WrenchIcon,
   },
