@@ -4,57 +4,43 @@
 
 中文说明请见：[README.zh-CN.md](README.zh-CN.md)
 
-Current repository: `https://github.com/mxyhi/always-on-memory-agent`
-Original upstream repository: `https://github.com/GoogleCloudPlatform/generative-ai`
+Current repository: `https://github.com/mxyhi/always-on-memory-agent`  
+Original upstream repository: `https://github.com/GoogleCloudPlatform/generative-ai`  
 Original upstream directory: `https://github.com/GoogleCloudPlatform/generative-ai/tree/main/gemini/agents/always-on-memory-agent`
 
 # Always On Memory Agent
 
-**An always-on AI memory agent built with [Google ADK](https://google.github.io/adk-docs/) + Gemini 3.1 Flash-Lite**
+**A deployable always-on memory service built with Google ADK, Gemini, aiohttp, and a shadcn/ui web console.**
 
-Most AI agents have amnesia. They process information when asked, then forget everything. This project gives agents a persistent, evolving memory that runs 24/7 as a lightweight background process, continuously processing, consolidating, and connecting information.
+This fork no longer treats the dashboard as a separate client. `server.py` remains the unified application entrypoint, while container deployment separates API and web serving:
 
-No vector database. No embeddings. Just an LLM that reads, thinks, and writes structured memory.
-
-## The Problem
-
-Current approaches to LLM memory fall short:
-
-| Approach | Limitation |
-|---|---|
-| **Vector DB + RAG** | Passive. Embeds once, retrieves later. No active processing. |
-| **Conversation summary** | Loses detail over time. No cross-reference. |
-| **Knowledge graphs** | Expensive to build and maintain. |
-
-The gap: No system actively consolidates information like a human brain does. Humans don't just store memories. During sleep, the brain replays, connects, and compresses information. This agent does the same thing.
+- Browser users sign in with `email + password + Bearer JWT`
+- Programmatic clients can optionally use `X-API-Key`
+- `auth.db` stores `users`, `api_keys`, and auth settings
+- The original per-user `memory.db` remains the core memory store
+- Local single-process mode can still serve the built `web/` app from `server.py`
+- Docker / Compose use separate `api` and `web` containers, with nginx keeping external access same-origin
 
 ## Architecture
 
 ![Architecture Diagram](docs/architecture.png)
 
-Each agent has its own tools for reading/writing the memory store. The orchestrator routes incoming requests to the right specialist.
-
-## How It Works
-
-### 1. Ingest
-
-Feed the agent **any file** — text, images, audio, video, or PDFs. The **IngestAgent** uses Gemini's multimodal capabilities to extract structured information from all of them:
-
-```
-Input: "Anthropic reports 62% of Claude usage is code-related.
-        AI agents are the fastest growing category."
-           │
-           ▼
-   ┌─────────────────────────────────────────────┐
-   │ Summary:  Anthropic reports 62% of Claude   │
-   │           usage is code-related...          │
-   │ Entities: [Anthropic, Claude, AI agents]    │
-   │ Topics:   [AI, code generation, agents]     │
-   │ Importance: 0.8                             │
-   └─────────────────────────────────────────────┘
+```text
+data/
+├── auth.db
+└── users/
+    └── <user_id>/
+        ├── inbox/
+        └── memory.db
 ```
 
-**Supported file types (27 total):**
+- `auth.db`: control-plane data for login, API keys, and JWT signing settings
+- `data/users/<user_id>/memory.db`: memory facts, consolidations, processed files
+- `data/users/<user_id>/inbox/`: uploaded files waiting to be processed
+
+## Supported Inputs
+
+The memory pipeline accepts 27 file types:
 
 | Category | Extensions |
 |---|---|
@@ -64,179 +50,210 @@ Input: "Anthropic reports 62% of Claude usage is code-related.
 | Video | `.mp4`, `.webm`, `.mov`, `.avi`, `.mkv` |
 | Documents | `.pdf` |
 
-**Three ways to ingest:**
-- **File watcher**: Drop any supported file in the `./inbox` folder. The agent picks it up automatically.
-- **Dashboard upload**: Use the 📎 Upload button in the Streamlit dashboard.
-- **HTTP API**: `POST /ingest` with text content.
+## Configuration
 
-### 2. Consolidate
-
-The **ConsolidateAgent** runs on a timer (default: every 30 minutes). Like the human brain during sleep, it:
-
-- Reviews unconsolidated memories
-- Finds connections between them
-- Generates cross-cutting insights
-- Compresses related information
-
-```
-Memory #1: "AI agents are growing fast but reliability is a challenge"
-Memory #2: "Q1 priority: reduce inference costs by 40%"
-Memory #3: "Current LLM memory approaches all have gaps"
-Memory #4: "Smart inbox idea: persistent AI memory for email"
-                   │
-                   ▼  ConsolidateAgent
-   ┌─────────────────────────────────────────────┐
-   │ Connections:                                │
-   │   #1 ↔ #3: Agent reliability needs better   │
-   │            memory architectures             │
-   │   #2 ↔ #1: Cost reduction enables scaling   │
-   │            agent deployment                 │
-   │   #3 ↔ #4: Smart inbox is an application    │
-   │            of reconstructive memory         │
-   │                                             │
-   │ Insight: "The bottleneck for next-gen AI    │
-   │  tools is the transition from static RAG    │
-   │  to dynamic memory systems"                 │
-   └─────────────────────────────────────────────┘
-```
-
-### 3. Query
-
-Ask any question. The **QueryAgent** reads all memories and consolidation insights, then synthesizes an answer with source citations:
-
-```
-Q: "What should I focus on?"
-
-A: "Based on your memories, prioritize:
-   1. Ship the API by March 15 [Memory 2]
-   2. The agent reliability gap [Memory 1] could be addressed
-      by the reconstructive memory approach [Memory 3]
-   3. The smart inbox concept [Memory 4] validates the
-      market need for persistent AI memory"
-```
-
-## Quick Start
-
-### 1. Install
-
-```bash
-git clone https://github.com/mxyhi/always-on-memory-agent.git
-cd always-on-memory-agent
-pip install -r requirements.txt
-```
-
-### 2. Set your API key
-
-```bash
-export GOOGLE_API_KEY="your-gemini-api-key"
-```
-
-Or create a local `.env` file in the project root:
+Create a local `.env` file:
 
 ```bash
 cp .env.example .env
 ```
 
-Get your API key from [Vertex AI Studio](https://vertexai.google.com/) or [Google AI Studio](https://aistudio.google.com/).
+Available environment variables:
 
-### 3. Start the agent
+| Variable | Required | Description |
+|---|---|---|
+| `GOOGLE_API_KEY` | Yes | Gemini / Google AI Studio API key |
+| `MODEL` | No | Defaults to `gemini-3.1-flash-lite-preview` |
+| `MEMORY_DATA_DIR` | No | Data root, defaults to `./data` |
+| `JWT_SECRET` | No | Optional stable signing secret for multi-instance JWT deployments |
 
-```bash
-python agent.py
-```
+Notes:
 
-That's it. The agent is now running:
-- Watching `./inbox/` for new files (text, images, audio, video, PDFs)
-- Consolidating every 30 minutes
-- Serving queries at `http://localhost:8888`
+- API keys are optional.
+- API keys are created by users inside the web console, not through env vars.
+- `auth.db` defaults to `data/auth.db`.
+- If `JWT_SECRET` is unset, the API generates one and stores it in `auth.db`.
 
-### 4. Feed it information
+## Local Development
 
-**Option A: Drop any file**
-```bash
-echo "Some important information" > inbox/notes.txt
-cp photo.jpg inbox/
-cp meeting.mp3 inbox/
-cp report.pdf inbox/
-# Agent auto-ingests within 5-10 seconds
-```
-
-**Option B: HTTP API**
-```bash
-curl -X POST http://localhost:8888/ingest \
-  -H "Content-Type: application/json" \
-  -d '{"text": "AI agents are the future", "source": "article"}'
-```
-
-### 5. Query
+### 1. Install dependencies
 
 ```bash
-curl "http://localhost:8888/query?q=what+do+you+know"
+pip install -r requirements.txt
+pnpm --dir web install
 ```
 
-### 6. Dashboard (optional)
+### 2. Start the backend
 
 ```bash
-streamlit run dashboard.py
-# Opens at http://localhost:8501
+python server.py --port 8888 --data-dir ./data --auth-db ./data/auth.db
 ```
 
-The Streamlit dashboard connects to the running agent and provides a visual interface for:
-- **Ingesting** text and uploading files (images, audio, video, PDFs)
-- **Querying** memory with natural language
-- **Browsing** and **deleting** stored memories
-- **Consolidating** memories on demand
+This starts:
 
-## API Reference
+- the unified API on `http://localhost:8888/api/*`
+- the built web console on `http://localhost:8888` when `web/dist` exists
+- inbox polling
+- periodic consolidation for known users
+
+### 3. Run the web app in dev mode
+
+```bash
+pnpm --dir web dev
+```
+
+The Vite dev server proxies `/api` and `/healthz` to `http://localhost:8888`.
+
+### 4. Run the production-like web build locally
+
+```bash
+pnpm --dir web build
+python server.py --port 8888 --data-dir ./data --auth-db ./data/auth.db --web-dist ./web/dist
+```
+
+Then open `http://localhost:8888`.
+
+## Auth Model
+
+### Browser flow
+
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+
+`register` and `login` both return an access token. The web console stores that JWT and sends `Authorization: Bearer ...`.
+
+### Programmatic flow
+
+- Users create API keys in the web console after logging in
+- External callers can send `X-API-Key: ma_...`
+- If both Bearer token and `X-API-Key` are present, explicit `X-API-Key` wins
+
+## HTTP API
+
+### Public
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/status` | GET | Memory statistics (counts) |
-| `/memories` | GET | List all stored memories |
-| `/ingest` | POST | Ingest new text (`{"text": "...", "source": "..."}`) |
-| `/query?q=...` | GET | Query memory with a question |
-| `/consolidate` | POST | Trigger manual consolidation |
-| `/delete` | POST | Delete a memory (`{"memory_id": 1}`) |
-| `/clear` | POST | Delete all memories (full reset) |
+| `/healthz` | GET | Anonymous health check |
+| `/api/healthz` | GET | Same health check under `/api` |
 
-## CLI Options
+### Auth
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/auth/register` | POST | Create account and return a Bearer token |
+| `/api/auth/login` | POST | Return a Bearer token |
+| `/api/auth/logout` | POST | Client-side logout acknowledgement |
+| `/api/auth/me` | GET | Return current authenticated user |
+| `/api/auth/api-keys` | GET | List current user's API keys |
+| `/api/auth/api-keys` | POST | Create one API key and return its plaintext token once |
+| `/api/auth/api-keys/{api_key_id}` | DELETE | Revoke one API key |
+
+### Memory
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/memories/status` | GET | Current user's memory statistics |
+| `/api/memories` | GET | List current user's memories |
+| `/api/memories/ingest` | POST | Ingest text: `{"text":"...","source":"..."}` |
+| `/api/memories/ingest-file` | POST | Upload one file as multipart field `file` |
+| `/api/memories/query?q=...` | GET | Query current user's memory |
+| `/api/memories/consolidate` | POST | Trigger consolidation |
+| `/api/memories/delete` | POST | Delete one memory: `{"memory_id": 1}` |
+| `/api/memories/clear` | POST | Clear current user's memories |
+
+## Docker
+
+Build the API image:
 
 ```bash
-python agent.py [options]
-
-  --watch DIR              Folder to watch (default: ./inbox)
-  --port PORT              HTTP API port (default: 8888)
-  --consolidate-every MIN  Consolidation interval (default: 30)
+docker build -t always-on-memory-agent-api .
 ```
+
+Build the web image:
+
+```bash
+docker build -t always-on-memory-agent-web -f web/Dockerfile web
+```
+
+Run the API container:
+
+```bash
+docker network create always-on-memory-agent
+
+docker run --rm \
+  --env-file .env \
+  -e MEMORY_DATA_DIR=/app/data \
+  -v "$(pwd)/data:/app/data" \
+  --network always-on-memory-agent \
+  --name always-on-memory-agent-api \
+  always-on-memory-agent-api
+```
+
+Run the web container:
+
+```bash
+docker run --rm \
+  --network always-on-memory-agent \
+  -p 8888:80 \
+  always-on-memory-agent-web
+```
+
+Open `http://localhost:8888`.
+
+## Docker Compose
+
+```bash
+docker compose up --build
+```
+
+This starts two services:
+
+- `api` on the internal Docker network
+- `web` on `http://localhost:8888`
+
+Compose details:
+
+- `./data` is mounted into the `api` container at `/app/data`
+- nginx in `web` serves the SPA and proxies `/api/*` and `/healthz` to `api:8888`
+- external traffic stays same-origin even though containers are split
+- `auth.db` lives inside the mounted `data/` directory
 
 ## Project Structure
 
-```
+```text
 always-on-memory-agent/
-├── agent.py          # Always-on ADK agent (the real thing)
-├── dashboard.py      # Streamlit UI (connects to agent API)
-├── requirements.txt  # Dependencies
-├── inbox/            # Drop any file here for auto-ingestion
-├── docs/             # Logo assets (Gemini, ADK)
-└── memory.db         # SQLite database (created automatically)
+├── agent.py
+├── server.py
+├── dashboard.py
+├── Dockerfile
+├── docker-compose.yml
+├── .env.example
+├── web/
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   ├── src/
+│   └── dist/
+├── docs/
+└── data/
+    ├── auth.db
+    └── users/
+        └── <user_id>/
+            ├── inbox/
+            └── memory.db
 ```
 
-## Why Gemini 3.1 Flash-Lite?
-
-This agent runs continuously. Cost and speed matter more than raw intelligence for background processing:
-
-- **Fast**: Low-latency ingestion and retrieval, designed for continuous background operation
-- **Cheap**: Negligible cost per session, making 24/7 operation practical
-- **Smart enough**: Extracts structure, finds connections, synthesizes answers
+`dashboard.py` remains in the repo but is no longer the primary UI path.
 
 ## Built With
 
-- [Google ADK](https://google.github.io/adk-docs/) (Agent Development Kit) for agent orchestration
-- [Gemini 3.1 Flash-Lite](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/3-1-flash-lite) for all LLM operations
-- SQLite for persistent memory storage
-- aiohttp for the HTTP API
-- Streamlit for the dashboard
+- [Google ADK](https://google.github.io/adk-docs/) for agent orchestration
+- [Gemini 3.1 Flash-Lite](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/3-1-flash-lite) for LLM operations
+- SQLite for `auth.db` and per-user `memory.db`
+- aiohttp for the API server
+- React + shadcn/ui + Tailwind CSS for the web console
+- nginx for same-origin reverse proxying in split container deployments
 
 ## License
-
-MIT
